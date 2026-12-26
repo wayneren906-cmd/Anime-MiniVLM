@@ -104,7 +104,7 @@ uv run python app.py
 ### 3. 从零复现：数据构建与特征预提取
 
 ```bash
-uv run python data_pipeline.py
+uv run python data_pipeline.py --all
 ```
 
 ### 4. 两阶段训练与组件消融
@@ -114,9 +114,9 @@ uv run python data_pipeline.py
 uv run python train.py --projector mlgc --exp-name exp1_mlgc_49
 
 # 训练 10.94M 最强属性变体（关闭并行语义支路）
-uv run python train.py --projector mlgc --mlgc-no-sem-attn --exp-name exp3_mlgc_49_no_sem_attn
+uv run python train.py --projector mlgc --no-semantic-attn --exp-name exp3_mlgc_49_no_sem_attn
 
-# 其余基线：--projector linear / mlp / perceiver / pixelshuffle
+# 其余基线：--projector linear / mlp / perceiver / pixel_shuffle
 ```
 
 ### 5. 全量 600 图评测、统计检验与多帧基准

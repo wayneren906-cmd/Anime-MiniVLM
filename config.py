@@ -50,26 +50,27 @@ for _d in [
 
 
 def setup_hf_env() -> None:
-    """将 HuggingFace 缓存统一指向 D 盘，默认走国内镜像并关闭可能卡顿的 xet 通道。"""
-    os.environ["HF_HOME"] = str(HF_CACHE_DIR)
-    os.environ["HF_HUB_CACHE"] = str(HF_CACHE_DIR / "hub")
-    os.environ["HF_DATASETS_CACHE"] = str(HF_CACHE_DIR / "datasets")
+    """默认将 HuggingFace 缓存指向项目工作区 .hf_cache，并尊重用户外部已设置的环境变量。"""
+    hf_home = Path(os.environ.setdefault("HF_HOME", str(HF_CACHE_DIR)))
+    os.environ.setdefault("HF_HUB_CACHE", str(hf_home / "hub"))
+    os.environ.setdefault("HF_DATASETS_CACHE", str(hf_home / "datasets"))
     os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
-    os.environ["HF_HUB_DISABLE_XET"] = "1"
-    os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
-    os.environ["TOKENIZERS_PARALLELISM"] = "false"
+    os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+    os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+    os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 
 
-# 模块加载即锁定 D 盘环境变量，确保在任何 transformers/huggingface_hub 导入前生效
+# 模块加载即初始化缓存环境变量，确保在任何 transformers/huggingface_hub 导入前生效
 setup_hf_env()
 
 
 def resolve_model_path(model_id: str) -> str:
-    """若模型已缓存到 D 盘 .hf_cache/hub，直接返回本地快照路径以实现秒级零联网加载。"""
+    """若模型已缓存到本地 HF hub 目录，直接返回本地快照路径以实现秒级零联网加载。"""
     p = Path(model_id)
     if p.exists():
         return str(p)
-    hub_dir = HF_CACHE_DIR / "hub" / f"models--{model_id.replace('/', '--')}" / "snapshots"
+    hub_root = Path(os.environ.get("HF_HUB_CACHE", str(HF_CACHE_DIR / "hub")))
+    hub_dir = hub_root / f"models--{model_id.replace('/', '--')}" / "snapshots"
     if hub_dir.exists():
         snaps = sorted([d for d in hub_dir.iterdir() if d.is_dir()], key=lambda x: x.stat().st_mtime, reverse=True)
         for s in snaps:
