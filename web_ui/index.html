@@ -1,0 +1,2070 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Anime-MiniVLM · 端侧轻量化多模态视觉语言工作台</title>
+  <style>
+    :root {
+      --paper-desk: #f3f2ee;
+      --paper: #ffffff;
+      --paper-warm: #f8f7f4;
+      --paper-subtle: #f1efe9;
+      --line: #e7e4dc;
+      --line-med: #d4cfc3;
+      --ink: #161513;
+      --ink-2: #33312c;
+      --muted: #59564e;
+      --accent: #3652d9;
+      --accent-soft: #eef1fd;
+      --emerald: #0d7a59;
+      --emerald-soft: #e6f7f0;
+      --font-sans: "Segoe UI Variable Text", "Segoe UI Variable", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+      --font-display: "Segoe UI Variable Display", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+      --font-reading: "Noto Sans SC", "Segoe UI Variable Text", "Microsoft YaHei", system-ui, sans-serif;
+      --font-mono: "Cascadia Mono", "Cascadia Code", "Segoe UI Variable", ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--paper-desk);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.6;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 24px;
+    }
+
+    /* 现代柔润瑞士画册整页：暖白美术纸面 + 克制 12px 微圆角 + 轻柔漫射阴影，零生硬黑框 */
+    .app-shell {
+      width: 100%;
+      max-width: 1380px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow:
+        0 1px 2px rgba(28, 27, 24, 0.03),
+        0 16px 40px -14px rgba(28, 27, 24, 0.09);
+      overflow: hidden;
+    }
+
+    /* ============================================================
+       顶部刊头：舒展留白 + 编号栏目下划线 + 温润质感
+       ============================================================ */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+      padding: 0 22px;
+      border-bottom: 1px solid var(--line);
+      background: var(--paper);
+      user-select: none;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: #1f2430;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+    .brand-name {
+      font-family: var(--font-display);
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .brand-ver {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1.5px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .brand-spec {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+
+    /* 瑞士画册风开放式编号栏目导航（无外层灰盒子，温和钴蓝细底线） */
+    .nav-tabs {
+      display: flex;
+      align-items: stretch;
+      height: 56px;
+      gap: 6px;
+    }
+    .nav-tab {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      padding: 0 13px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.16s, border-color 0.16s;
+    }
+    .nav-tab .tab-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #8a867c;
+    }
+    .nav-tab:hover { color: var(--ink); }
+    .nav-tab.active {
+      color: var(--ink);
+      font-weight: 700;
+      border-bottom-color: var(--accent);
+    }
+    .nav-tab.active .tab-num { color: var(--accent); }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: var(--paper-warm);
+      border: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-2);
+    }
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #12b886;
+    }
+
+    /* 温润克制按钮（6px 微圆角 + 柔和边线） */
+    .btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 7px;
+      border: 1px solid var(--line-med);
+      background: var(--paper);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+    .btn:hover:not(:disabled) {
+      background: var(--paper-warm);
+      border-color: #c5c0b4;
+    }
+    .btn:disabled { opacity: 0.46; cursor: not-allowed; }
+    .btn-primary {
+      background: #1f2430;
+      border-color: #1f2430;
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .btn-ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 0 8px;
+      font-weight: 500;
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--paper-subtle);
+      color: var(--ink);
+      border-color: transparent;
+    }
+    .btn-active {
+      background: var(--accent-soft);
+      border-color: rgba(54, 82, 217, 0.3);
+      color: var(--accent);
+    }
+
+    /* 视图容器 */
+    .view { display: none; width: 100%; }
+    .view.active { display: grid; }
+
+    .split-2 {
+      grid-template-columns: 364px minmax(0, 1fr);
+      align-items: stretch;
+    }
+    .split-pk {
+      grid-template-columns: 336px minmax(0, 1fr);
+      align-items: stretch;
+    }
+
+    /* ============================================================
+       左栏：暖白画廊装裱 + 开放式瑞士排版数据栏 + 柔和色点标签
+       ============================================================ */
+    .left-pane {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--line);
+      background: var(--paper);
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      height: 40px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--line);
+      background: var(--paper);
+      flex-shrink: 0;
+    }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .kicker-en {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .kicker-sub {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 175px;
+    }
+    .v1-right .kicker-sub { max-width: none; }
+
+    /* 温润画廊装裱舞台（平滑暖白美术纸衬底 + 柔和浮雕阴影） */
+    .img-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      cursor: pointer;
+      min-height: 252px;
+      max-height: 392px;
+      background: var(--paper-warm);
+      border-bottom: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .img-stage.dragover {
+      background: var(--accent-soft);
+      outline: 2px dashed var(--accent);
+      outline-offset: -8px;
+    }
+    .img-stage img {
+      max-width: 100%;
+      max-height: 356px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 7px;
+      display: block;
+      box-shadow: 0 8px 24px -8px rgba(28, 27, 24, 0.22);
+      transition: transform 0.2s ease;
+    }
+    .img-stage:hover img { transform: scale(1.008); }
+    .img-stage-hint {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: var(--ink-2);
+      background: rgba(255, 255, 255, 0.94);
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line-med);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s;
+      white-space: nowrap;
+    }
+    .img-stage:hover .img-stage-hint { opacity: 1; }
+
+    /* 开放式瑞士画册数据栏（极细暖灰分隔线，无内套卡片，大号清晰等宽数字） */
+    .swiss-ledger {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-bottom: 1px solid var(--line);
+    }
+    .ledger-cell {
+      padding: 12px 18px 13px;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      background: var(--paper);
+    }
+    .ledger-cell:nth-child(2n) { border-right: none; }
+    .ledger-cell:nth-last-child(-n+2) { border-bottom: none; }
+    .ledger-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+    .ledger-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+    }
+    .ledger-num {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: var(--ink);
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .ledger-num.good { color: var(--emerald); }
+    .ledger-num small {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      letter-spacing: 0;
+      margin-left: 3px;
+    }
+    .ledger-bar {
+      height: 3.5px;
+      border-radius: 999px;
+      background: var(--paper-subtle);
+      margin-top: 6px;
+      overflow: hidden;
+    }
+    .ledger-bar i {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #12b886, #0d7a59);
+      width: 25%;
+    }
+    .ledger-foot {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* 角色特征索引（温和微圆角 + 圆形真实色点） */
+    .attr-ledger {
+      padding: 13px 18px;
+      flex: 1;
+      background: var(--paper);
+    }
+    .attr-ledger-head {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .side-attrs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mini-attr {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--paper-warm);
+      border: 1px solid var(--line);
+      color: var(--ink);
+    }
+    .mini-attr b {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1px solid rgba(28, 27, 24, 0.2);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* 底部操作栏 */
+    .pane-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 11px 18px;
+      border-top: 1px solid var(--line);
+      background: var(--paper);
+      flex-shrink: 0;
+      position: relative;
+      margin-top: auto;
+    }
+    .footer-left { display: flex; align-items: center; gap: 6px; }
+
+    /* 示例选择悬浮窗 */
+    .demo-popover {
+      position: absolute;
+      bottom: 50px;
+      left: 18px;
+      width: 304px;
+      background: var(--paper);
+      border: 1px solid var(--line-med);
+      border-radius: 10px;
+      box-shadow: 0 14px 34px -8px rgba(28, 27, 24, 0.16);
+      padding: 12px;
+      z-index: 50;
+      display: none;
+    }
+    .demo-popover.open { display: block; }
+    .demo-popover-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+      margin-bottom: 9px;
+    }
+    .demo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .demo-item {
+      border: 1.5px solid var(--line);
+      border-radius: 7px;
+      overflow: hidden;
+      cursor: pointer;
+      background: var(--paper-warm);
+      padding: 0;
+      text-align: center;
+      transition: border-color 0.14s;
+    }
+    .demo-item:hover, .demo-item.selected { border-color: var(--accent); }
+    .demo-item img { width: 100%; height: 68px; object-fit: cover; display: block; }
+    .demo-item span {
+      display: block;
+      font-size: 10.5px;
+      color: var(--ink-2);
+      padding: 3.5px 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--paper-subtle);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 2px;
+      height: 31px;
+    }
+    .seg button {
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 0 8px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .seg button.active {
+      background: var(--paper);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(28, 27, 24, 0.08);
+    }
+
+    /* ============================================================
+       View 1 右栏：刊物阅读区 + 柔和现代瑞士画册 4 联图版
+       ============================================================ */
+    .v1-right {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--paper);
+    }
+    .v1-top {
+      display: flex;
+      flex-direction: column;
+      border-bottom: 1px solid var(--line);
+    }
+    .chat-feed {
+      padding: 18px 24px;
+      min-height: 126px;
+      max-height: 245px;
+      overflow-y: auto;
+      background: var(--paper);
+    }
+    .chat-empty {
+      padding: 8px 0;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .chat-empty strong { color: var(--ink); font-size: 15px; font-weight: 700; }
+    .qa-turn {
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .qa-turn:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+    .qa-q {
+      font-family: var(--font-reading);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 8px;
+      padding-left: 11px;
+      border-left: 2.5px solid var(--accent);
+      line-height: 1.5;
+    }
+    .qa-a {
+      font-family: var(--font-reading);
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 1.9;
+      letter-spacing: 0.015em;
+      color: var(--ink);
+      max-width: 64ch;
+      white-space: pre-wrap;
+    }
+
+    .chat-composer {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      height: 46px;
+      padding: 0 18px;
+      border-top: 1px solid var(--line);
+      background: var(--paper-warm);
+    }
+    .chat-input {
+      flex: 1;
+      height: 32px;
+      border: 1px solid var(--line-med);
+      border-radius: 7px;
+      padding: 0 12px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--ink);
+      background: var(--paper);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .chat-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(54, 82, 217, 0.1);
+    }
+
+    /* 下半部：柔和画册风 4 联 X-Ray 透视图版 */
+    .v1-xray {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      background: var(--paper);
+    }
+    .xray-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      height: 44px;
+      padding: 0 22px;
+      border-bottom: 1px solid var(--line);
+      background: var(--paper-warm);
+    }
+    .xray-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .word-pills {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .word-pills::-webkit-scrollbar { display: none; }
+    .word-pill {
+      appearance: none;
+      border: 1px solid var(--line-med);
+      background: var(--paper);
+      color: var(--ink-2);
+      border-radius: 6px;
+      padding: 3.5px 10px;
+      font-size: 12.5px;
+      font-weight: 500;
+      font-family: var(--font-reading);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .word-pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .word-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .colorbar-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .colorbar {
+      width: 72px;
+      height: 6.5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1d4ed8 0%, #06b6d4 35%, #facc15 70%, #e03131 100%);
+    }
+
+    .xray-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      padding: 18px 22px 20px;
+      align-content: center;
+    }
+    .xray-plate {
+      display: flex;
+      flex-direction: column;
+    }
+    .xray-frame {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: var(--paper-warm);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 5px;
+      transition: border-color 0.16s, box-shadow 0.16s;
+    }
+    .xray-frame.has-img {
+      aspect-ratio: auto;
+      max-height: 365px;
+      padding: 4px;
+    }
+    .xray-plate.featured .xray-frame.has-img {
+      border-color: rgba(54, 82, 217, 0.42);
+      background: #f5f7ff;
+      box-shadow: 0 4px 14px -4px rgba(54, 82, 217, 0.14);
+    }
+    .xray-frame img {
+      width: 100%;
+      height: auto;
+      max-height: 356px;
+      object-fit: contain;
+      border-radius: 5px;
+      display: block;
+    }
+    .xray-placeholder {
+      font-family: var(--font-mono);
+      color: #a8a49b;
+      font-size: 10.5px;
+      letter-spacing: 0.04em;
+    }
+    .xray-plate-foot {
+      margin-top: 9px;
+      padding-top: 7px;
+      border-top: 1px solid var(--line-med);
+      display: flex;
+      flex-direction: column;
+      gap: 1.5px;
+    }
+    .xray-plate.featured .xray-plate-foot {
+      border-top-color: var(--accent);
+    }
+    .plate-idx {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+    .xray-plate.featured .plate-idx { color: var(--accent); }
+    .xray-cap {
+      font-family: var(--font-reading);
+      font-size: 13px;
+      color: var(--ink);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .xray-cap em {
+      font-style: normal;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* ============================================================
+       View 2: Prompt 与属性
+       ============================================================ */
+    .v2-right { display: flex; flex-direction: column; }
+    .metrics-strip {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      height: 38px;
+      padding: 0 22px;
+      border-bottom: 1px solid var(--line);
+      background: var(--paper-warm);
+      white-space: nowrap;
+    }
+    .metric-item { display: inline-flex; align-items: baseline; gap: 7px; font-size: 11.5px; }
+    .metric-k { color: var(--muted); }
+    .metric-v { font-family: var(--font-mono); font-weight: 700; font-size: 13px; color: var(--ink); }
+    .metric-v.good { color: var(--emerald); }
+
+    .attr-table {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-bottom: 1px solid var(--line);
+      background: var(--paper);
+    }
+    .attr-col {
+      padding: 14px 20px;
+      border-right: 1px solid var(--line);
+    }
+    .attr-col:last-child { border-right: none; }
+    .attr-col-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .attr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .attr-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3.5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--paper-warm);
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+    .attr-chip.muted {
+      font-weight: 400;
+      color: var(--muted);
+      background: transparent;
+      border-style: dashed;
+    }
+    .prompt-section {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+    }
+    .prompt-section:last-child { border-bottom: none; flex: 1; }
+    .prompt-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 9px;
+    }
+    .prompt-box {
+      width: 100%;
+      min-height: 112px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--paper-warm);
+      padding: 15px 18px;
+      font-family: var(--font-reading);
+      font-size: 15.5px;
+      line-height: 1.88;
+      letter-spacing: 0.015em;
+      color: var(--ink);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .prompt-box.mono { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0; line-height: 1.75; }
+    .prompt-box.empty { color: #a19d94; }
+
+    /* ============================================================
+       View 3: 图库检索
+       ============================================================ */
+    .v3-layout { grid-template-rows: 52px 585px; }
+    .v3-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--line);
+      background: var(--paper-warm);
+    }
+    .v3-search-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex: 1;
+      max-width: 820px;
+    }
+    .v3-main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 344px;
+      min-height: 0;
+      height: 100%;
+    }
+    .gallery-grid {
+      overflow-y: auto;
+      padding: 18px 22px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      align-content: start;
+      background: var(--paper);
+    }
+    .gal-card { cursor: pointer; display: flex; flex-direction: column; }
+    .gal-thumb-wrap {
+      border: 1.5px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--paper-warm);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .gal-card:hover .gal-thumb-wrap { border-color: #c7c3b8; }
+    .gal-card.selected .gal-thumb-wrap {
+      border-color: var(--accent);
+      box-shadow: 0 4px 12px -4px rgba(54, 82, 217, 0.2);
+    }
+    .gal-thumb { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+    .gal-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 6px;
+      padding-top: 5px;
+      border-top: 1px solid var(--line);
+      font-size: 11px;
+    }
+    .gal-card.selected .gal-meta { border-top-color: var(--accent); }
+    .gal-fname {
+      font-family: var(--font-mono);
+      color: var(--ink-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 72%;
+    }
+    .gal-score {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .v3-inspector {
+      border-left: 1px solid var(--line);
+      background: var(--paper-warm);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 18px;
+      gap: 12px;
+    }
+    .insp-preview {
+      width: 100%;
+      height: 210px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      flex-shrink: 0;
+    }
+    .insp-preview img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 4px; }
+    .insp-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 10px 0;
+      border-top: 1px solid var(--line-med);
+      border-bottom: 1px solid var(--line);
+    }
+    .insp-bar-row {
+      display: grid;
+      grid-template-columns: 58px 1fr 38px;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+    }
+    .insp-bar-row span { color: var(--muted); font-weight: 600; }
+    .insp-bar-row strong { font-family: var(--font-mono); text-align: right; color: var(--ink); }
+    .insp-bar-track { height: 4px; border-radius: 999px; background: var(--paper-subtle); overflow: hidden; }
+    .insp-bar-fill { height: 100%; border-radius: 999px; background: var(--accent); width: 0%; transition: width 0.2s ease; }
+    .insp-bar-fill.em { background: var(--emerald); }
+
+    /* ============================================================
+       View 4: 桥接器对比
+       ============================================================ */
+    .v4-right { display: flex; flex-direction: column; }
+    .pk-summary {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-bottom: 1px solid var(--line);
+      background: var(--paper-warm);
+    }
+    .pk-stat {
+      padding: 14px 22px;
+      border-right: 1px solid var(--line);
+    }
+    .pk-stat:last-child { border-right: none; }
+    .pk-stat-k { font-size: 11px; font-weight: 600; color: var(--muted); display: block; }
+    .pk-stat-v {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin-top: 3px;
+      display: block;
+      font-variant-numeric: tabular-nums;
+    }
+    .pk-stat-v.good { color: var(--emerald); }
+    .pk-dual-bar { display: flex; flex-direction: column; gap: 3.5px; margin-top: 7px; }
+    .pk-dual-bar i { display: block; height: 3.5px; border-radius: 999px; }
+    .pk-dual-bar .bar-base { width: 100%; background: #d6d2c7; }
+    .pk-dual-bar .bar-ours { width: 25%; background: var(--emerald); }
+
+    .pk-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      flex: 1;
+      min-height: 400px;
+    }
+    .pk-col { display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+    .pk-col:last-child { border-right: none; }
+    .pk-col-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 22px;
+      border-bottom: 1px solid var(--line);
+      background: var(--paper);
+    }
+    .pk-col-title { font-size: 13.5px; font-weight: 800; color: var(--ink); }
+    .pk-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line-med);
+      color: var(--muted);
+      background: var(--paper-warm);
+    }
+    .pk-tag.ours {
+      background: var(--emerald-soft);
+      border-color: rgba(15, 138, 101, 0.25);
+      color: var(--emerald);
+    }
+    .pk-submetrics {
+      display: flex;
+      gap: 18px;
+      padding: 8px 22px;
+      border-bottom: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--paper-warm);
+    }
+    .pk-submetrics b { color: var(--ink); }
+    .pk-body {
+      flex: 1;
+      padding: 20px 24px;
+      font-family: var(--font-reading);
+      font-size: 15.8px;
+      line-height: 1.9;
+      letter-spacing: 0.015em;
+      color: var(--ink);
+      white-space: pre-wrap;
+    }
+    .pk-body.empty { color: #a19d94; font-size: 13px; }
+    .pk-prompt-wrap {
+      padding: 11px 18px;
+      border-top: 1px solid var(--line);
+      background: var(--paper);
+    }
+    .pk-prompt-input {
+      width: 100%;
+      border: 1px solid var(--line-med);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--ink);
+      background: var(--paper-warm);
+      resize: none;
+      height: 54px;
+      outline: none;
+    }
+    .pk-prompt-input:focus { border-color: var(--accent); background: var(--paper); }
+
+    /* 弹窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 27, 24, 0.32);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 460px;
+      background: var(--paper);
+      border: 1px solid var(--line-med);
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(28, 27, 24, 0.18);
+      padding: 20px 22px;
+    }
+    .modal-title { font-size: 15px; font-weight: 800; margin-bottom: 12px; }
+    .field-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 10px 0 5px; }
+
+    /* 纯净截图模式 */
+    body.clean-shot .hide-in-shot { display: none !important; }
+    body.clean-shot .img-stage { cursor: default; }
+
+    .spinner {
+      width: 11px;
+      height: 11px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      display: inline-block;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 22px;
+      background: #1f2430;
+      color: #ffffff;
+      padding: 9px 15px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: 0 10px 24px rgba(28, 27, 24, 0.2);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+  <div class="app-shell">
+    <!-- 温润现代瑞士刊头 -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3L21 19H3L12 3Z" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="12" cy="14" r="2.3" fill="#748FFC"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Anime-MiniVLM <span class="brand-ver">MLGC-V2</span></span>
+          <span class="brand-spec">SigLIP2-B/16 · 49 Visual Tokens (-75%) · Qwen3-1.7B</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-view="v1"><span class="tab-num">01</span>鉴赏与透视</button>
+        <button class="nav-tab" data-view="v2"><span class="tab-num">02</span>Prompt 与属性</button>
+        <button class="nav-tab" data-view="v3"><span class="tab-num">03</span>图库检索</button>
+        <button class="nav-tab" data-view="v4"><span class="tab-num">04</span>桥接器对比</button>
+      </nav>
+
+      <div class="topbar-right">
+        <span class="status-pill"><span class="status-dot"></span>RTX 4060 · 离线</span>
+        <button class="btn" id="btnCleanShot" title="隐藏输入与辅助按钮，直接截取柔和纯净的刊物实测图">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          纯净截图
+        </button>
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- View 1: 01 鉴赏与透视                                     -->
+    <!-- ========================================================= -->
+    <section class="view split-2 active" id="view-v1">
+      <aside class="left-pane">
+        <div class="section-head">
+          <span class="kicker">输入动漫插画 <span class="kicker-en">Plate 00</span></span>
+          <span class="kicker-sub" id="v1ImgName">demo_09_12736.jpg</span>
+        </div>
+
+        <div class="img-stage" id="v1Stage">
+          <img id="v1Preview" alt="输入插画" />
+          <span class="img-stage-hint hide-in-shot">点击更换 · 拖拽 · Ctrl+V 粘贴</span>
+        </div>
+
+        <!-- 开放式现代瑞士数据账簿 -->
+        <div class="swiss-ledger" id="v1SideKpi">
+          <div class="ledger-cell">
+            <div class="ledger-label"><span>视觉 Tokens</span><span class="ledger-badge">-75%</span></div>
+            <div class="ledger-num good">49<small>/ 196</small></div>
+            <div class="ledger-bar"><i style="width:25%;"></i></div>
+          </div>
+          <div class="ledger-cell">
+            <div class="ledger-label"><span>视觉 KV-Cache</span><span class="ledger-badge">4× 节省</span></div>
+            <div class="ledger-num good">5.36<small>MB</small></div>
+            <div class="ledger-bar"><i style="width:25%;"></i></div>
+          </div>
+          <div class="ledger-cell">
+            <div class="ledger-label"><span>首字延迟 TTFT</span></div>
+            <div class="ledger-num">--<small>ms</small></div>
+            <div class="ledger-foot">Prefill -- ms</div>
+          </div>
+          <div class="ledger-cell">
+            <div class="ledger-label"><span>解码吞吐</span></div>
+            <div class="ledger-num">--<small>tok/s</small></div>
+            <div class="ledger-foot">VRAM -- MB</div>
+          </div>
+        </div>
+
+        <div class="attr-ledger">
+          <div class="attr-ledger-head">
+            <span>自动解析角色特征</span>
+            <span class="kicker-en">Attributes</span>
+          </div>
+          <div class="side-attrs" id="v1SideAttrs">
+            <span class="mini-attr"><b>状态</b>等待推理分析</span>
+          </div>
+        </div>
+
+        <div class="pane-footer hide-in-shot">
+          <div class="footer-left">
+            <button class="btn" id="v1UploadBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              上传
+            </button>
+            <button class="btn" id="v1DemoBtn">示例 ▾</button>
+            <div class="seg" id="v1LangSeg">
+              <button data-lang="zh" class="active">中</button>
+              <button data-lang="en">EN</button>
+            </div>
+          </div>
+          <button class="btn btn-primary" id="v1AnalyzeBtn">分析插画</button>
+          <div class="demo-popover" id="v1DemoPopover">
+            <div class="demo-popover-title">选择未见测试集插画</div>
+            <div class="demo-grid" id="v1DemoGrid"></div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="v1-right">
+        <div class="v1-top">
+          <div class="section-head">
+            <span class="kicker">多模态视觉理解与语义解读 <span class="kicker-en">Analysis</span></span>
+            <span class="kicker-sub">SigLIP2 (L4/L8/L12) → MLGC-V2 → Qwen3-1.7B LoRA</span>
+          </div>
+
+          <div class="chat-feed" id="v1ChatFeed">
+            <div class="chat-empty">
+              <strong>点击左下角「分析插画」或在下方输入任意画面问题</strong>
+              <span>系统将同步输出双语视觉理解、角色属性解析，并在下方呈现 4 联跨模态注意力与多层门控图版。</span>
+            </div>
+          </div>
+
+          <div class="chat-composer hide-in-shot">
+            <input class="chat-input" id="v1PromptInput" placeholder="继续追问画面细节，例如：发色、瞳色、服饰搭配或整体画面氛围..." />
+            <button class="btn btn-ghost" id="v1QuickAttr">提取属性</button>
+            <button class="btn btn-ghost" id="v1ClearBtn">清空</button>
+            <button class="btn btn-primary" id="v1SendBtn">发送</button>
+          </div>
+        </div>
+
+        <div class="v1-xray">
+          <div class="xray-bar">
+            <div class="xray-bar-left">
+              <span class="kicker">跨模态大脑透视 <span class="kicker-en">X-Ray</span></span>
+              <div class="word-pills" id="v1WordPills">
+                <span style="font-size:11.5px;color:var(--muted);">分析完成后点击回复关键词，可实时切换 Fig. 02 局部聚焦热力图</span>
+              </div>
+            </div>
+            <div class="colorbar-wrap">
+              <span>低</span><span class="colorbar"></span><span>高</span>
+            </div>
+          </div>
+
+          <div class="xray-grid">
+            <div class="xray-plate">
+              <div class="xray-frame" id="xrayBoxGlobal"><span class="xray-placeholder">Fig. 01</span></div>
+              <div class="xray-plate-foot">
+                <span class="plate-idx">Fig. 01 · Global</span>
+                <span class="xray-cap">全局跨模态注意力</span>
+              </div>
+            </div>
+            <div class="xray-plate featured">
+              <div class="xray-frame" id="xrayBoxWord"><span class="xray-placeholder">Fig. 02</span></div>
+              <div class="xray-plate-foot">
+                <span class="plate-idx">Fig. 02 · Grounding</span>
+                <span class="xray-cap" id="xrayWordCap">词级局部聚焦</span>
+              </div>
+            </div>
+            <div class="xray-plate">
+              <div class="xray-frame" id="xrayBoxL4"><span class="xray-placeholder">Fig. 03</span></div>
+              <div class="xray-plate-foot">
+                <span class="plate-idx">Fig. 03 · MLVG L4</span>
+                <span class="xray-cap">浅层门控（线条/色彩）</span>
+              </div>
+            </div>
+            <div class="xray-plate">
+              <div class="xray-frame" id="xrayBoxL12"><span class="xray-placeholder">Fig. 04</span></div>
+              <div class="xray-plate-foot">
+                <span class="plate-idx">Fig. 04 · MLVG L12</span>
+                <span class="xray-cap">深层门控（构图/语义）</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- View 2: 02 Prompt 与属性                                  -->
+    <!-- ========================================================= -->
+    <section class="view split-2" id="view-v2">
+      <aside class="left-pane">
+        <div class="section-head">
+          <span class="kicker">参考动漫插画 <span class="kicker-en">Plate 00</span></span>
+          <span class="kicker-sub" id="v2ImgName">demo_09_12736.jpg</span>
+        </div>
+        <div class="img-stage" id="v2Stage">
+          <img id="v2Preview" alt="参考插画" />
+          <span class="img-stage-hint hide-in-shot">点击更换 · 拖拽 · Ctrl+V 粘贴</span>
+        </div>
+        <div class="pane-footer hide-in-shot">
+          <div class="footer-left">
+            <button class="btn" id="v2UploadBtn">上传</button>
+            <button class="btn" id="v2DemoBtn">示例 ▾</button>
+          </div>
+          <button class="btn btn-primary" id="v2RunBtn">反推 Prompt 与属性</button>
+          <div class="demo-popover" id="v2DemoPopover">
+            <div class="demo-popover-title">选择未见测试集插画</div>
+            <div class="demo-grid" id="v2DemoGrid"></div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="v2-right">
+        <div class="metrics-strip" id="v2Timing">
+          <span class="metric-item"><span class="metric-k">Tag 反推耗时</span><span class="metric-v">-- s</span></span>
+          <span class="metric-item"><span class="metric-k">中文描述耗时</span><span class="metric-v">-- s</span></span>
+          <span class="metric-item"><span class="metric-k">解码速度</span><span class="metric-v">-- tok/s</span></span>
+          <span class="metric-item"><span class="metric-k">推理峰值显存</span><span class="metric-v good">-- MB</span></span>
+        </div>
+
+        <div class="attr-table">
+          <div class="attr-col">
+            <div class="attr-col-label">发色识别</div>
+            <div class="attr-chips" id="attrHair"><span class="attr-chip muted">待解析</span></div>
+          </div>
+          <div class="attr-col">
+            <div class="attr-col-label">瞳色识别</div>
+            <div class="attr-chips" id="attrEye"><span class="attr-chip muted">待解析</span></div>
+          </div>
+          <div class="attr-col">
+            <div class="attr-col-label">神态表情</div>
+            <div class="attr-chips" id="attrExpr"><span class="attr-chip muted">待解析</span></div>
+          </div>
+          <div class="attr-col">
+            <div class="attr-col-label">核心服饰</div>
+            <div class="attr-chips" id="attrOutfit"><span class="attr-chip muted">待解析</span></div>
+          </div>
+        </div>
+
+        <div class="prompt-section">
+          <div class="prompt-head">
+            <span class="kicker">Danbooru 英文绘画提示词 <span class="kicker-en">SD / Flux / ComfyUI</span></span>
+            <button class="btn btn-ghost hide-in-shot" id="copyEnBtn">复制</button>
+          </div>
+          <div class="prompt-box mono empty" id="v2EnBox">点击左侧「反推 Prompt 与属性」后生成结构化英文标签序列...</div>
+        </div>
+
+        <div class="prompt-section">
+          <div class="prompt-head">
+            <span class="kicker">细腻中文自然语言描述 <span class="kicker-en">Caption ZH</span></span>
+            <button class="btn btn-ghost hide-in-shot" id="copyZhBtn">复制</button>
+          </div>
+          <div class="prompt-box empty" id="v2ZhBox">点击左侧「反推 Prompt 与属性」后生成中文角色外观、服饰与画面氛围描述...</div>
+        </div>
+      </main>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- View 3: 03 图库检索                                       -->
+    <!-- ========================================================= -->
+    <section class="view v3-layout" id="view-v3">
+      <div class="v3-toolbar">
+        <div class="v3-search-group">
+          <input class="chat-input" id="v3SearchInput" placeholder="输入自然语言特征检索本地图库，例如：绿发 军装 / 猫耳 红色和服 / 银发 盔甲..." />
+          <button class="btn btn-primary" id="v3SearchBtn">检索</button>
+          <button class="btn btn-ghost hide-in-shot v3-hot" data-q="绿发 军装">绿发 军装</button>
+          <button class="btn btn-ghost hide-in-shot v3-hot" data-q="猫耳 红色和服">猫耳 和服</button>
+          <button class="btn btn-ghost hide-in-shot v3-hot" data-q="银发 盔甲">银发 盔甲</button>
+          <button class="btn btn-ghost hide-in-shot v3-hot" data-q="黑发 衬衫 领带">黑发 领带</button>
+        </div>
+        <div class="footer-left">
+          <span class="kicker-sub" id="v3CountLabel" style="max-width:none;">本地索引库 0 张</span>
+          <button class="btn hide-in-shot" id="v3OpenScanBtn">导入本地目录</button>
+        </div>
+      </div>
+
+      <div class="v3-main">
+        <div class="gallery-grid" id="v3Grid"></div>
+        <aside class="v3-inspector" id="v3Inspector">
+          <div class="insp-preview" id="v3InspImg"><span class="xray-placeholder">选择插画查看详情</span></div>
+          <div style="font-family:var(--font-mono);font-weight:700;font-size:13px;color:var(--ink);" id="v3InspName">--</div>
+          <div class="insp-bars">
+            <div class="insp-bar-row"><span>综合匹配</span><div class="insp-bar-track"><div class="insp-bar-fill" id="v3BarTotal"></div></div><strong id="v3ScoreTotal">--</strong></div>
+            <div class="insp-bar-row"><span>词项命中</span><div class="insp-bar-track"><div class="insp-bar-fill em" id="v3BarLex"></div></div><strong id="v3ScoreLex">--</strong></div>
+            <div class="insp-bar-row"><span>视觉语义</span><div class="insp-bar-track"><div class="insp-bar-fill" id="v3BarSem"></div></div><strong id="v3ScoreSem">--</strong></div>
+          </div>
+          <div>
+            <div class="attr-ledger-head"><span>离线生成中文描述</span></div>
+            <div style="font-size:12.5px;line-height:1.72;color:var(--ink);" id="v3InspCap">--</div>
+          </div>
+          <div>
+            <div class="attr-ledger-head"><span>离线反推 Danbooru Tags</span></div>
+            <div style="font-size:11px;font-family:var(--font-mono);color:var(--ink-2);word-break:break-word;" id="v3InspTags">--</div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- View 4: 04 桥接器对比                                     -->
+    <!-- ========================================================= -->
+    <section class="view split-pk" id="view-v4">
+      <aside class="left-pane">
+        <div class="section-head">
+          <span class="kicker">对比测试插画 <span class="kicker-en">Plate 00</span></span>
+          <span class="kicker-sub" id="v4ImgName">demo_09_12736.jpg</span>
+        </div>
+        <div class="img-stage" id="v4Stage">
+          <img id="v4Preview" alt="对比插画" />
+          <span class="img-stage-hint hide-in-shot">点击更换 · 拖拽 · Ctrl+V 粘贴</span>
+        </div>
+        <div class="pk-prompt-wrap hide-in-shot">
+          <textarea class="pk-prompt-input" id="v4Prompt">请用流畅细腻的中文详细描述这张动漫插画的人物外观、服饰、神态与画面氛围。</textarea>
+        </div>
+        <div class="pane-footer hide-in-shot">
+          <div class="footer-left">
+            <button class="btn" id="v4UploadBtn">上传</button>
+            <button class="btn" id="v4DemoBtn">示例 ▾</button>
+          </div>
+          <button class="btn btn-primary" id="v4RunBtn">启动对比</button>
+          <div class="demo-popover" id="v4DemoPopover">
+            <div class="demo-popover-title">选择未见测试集插画</div>
+            <div class="demo-grid" id="v4DemoGrid"></div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="v4-right">
+        <div class="pk-summary">
+          <div class="pk-stat">
+            <span class="pk-stat-k">视觉 Token 长度压缩</span>
+            <span class="pk-stat-v good" id="pkSumTokens">196 → 49 (-75%)</span>
+            <div class="pk-dual-bar"><i class="bar-base"></i><i class="bar-ours"></i></div>
+          </div>
+          <div class="pk-stat">
+            <span class="pk-stat-k">单图视觉 KV-Cache 显存</span>
+            <span class="pk-stat-v good" id="pkSumKv">21.44 → 5.36 MB</span>
+            <div class="pk-dual-bar"><i class="bar-base"></i><i class="bar-ours"></i></div>
+          </div>
+          <div class="pk-stat">
+            <span class="pk-stat-k">LLM Prefill 实测（基线 vs 本文）</span>
+            <span class="pk-stat-v" id="pkSumPrefill">等待实时推理对比</span>
+          </div>
+        </div>
+
+        <div class="pk-cols">
+          <div class="pk-col">
+            <div class="pk-col-head">
+              <span class="pk-col-title">LLaVA-MLP 基线</span>
+              <span class="pk-tag">196 Tokens · 无压缩</span>
+            </div>
+            <div class="pk-submetrics" id="pkBaseMetrics">
+              <span>视觉 KV: <b>21.44 MB</b></span>
+              <span>TTFT: <b>-- ms</b></span>
+              <span>速度: <b>-- tok/s</b></span>
+            </div>
+            <div class="pk-body empty" id="pkBaseBody">点击左侧「启动对比」后，系统将在 8GB 显存安全热切换下依次运行 LLaVA-MLP (196) 与 MLGC-V2 (49)，便于同屏对照细节保真度与 75% 压缩收益。</div>
+          </div>
+
+          <div class="pk-col">
+            <div class="pk-col-head">
+              <span class="pk-col-title">MLGC-V2 本文方案</span>
+              <span class="pk-tag ours">49 Tokens · -75% 压缩</span>
+            </div>
+            <div class="pk-submetrics" id="pkOursMetrics">
+              <span>视觉 KV: <b>5.36 MB</b></span>
+              <span>TTFT: <b>-- ms</b></span>
+              <span>速度: <b>-- tok/s</b></span>
+            </div>
+            <div class="pk-body empty" id="pkOursBody">等待运行本文自研多层门控混合压缩桥接器...</div>
+          </div>
+        </div>
+      </main>
+    </section>
+  </div>
+</div>
+
+<input type="file" id="hiddenFileInput" accept="image/*" style="display:none;" />
+
+<div class="modal-backdrop" id="scanModal">
+  <div class="modal">
+    <div class="modal-title">离线批量扫描本地二次元图片目录</div>
+    <label class="field-label">本地目录路径</label>
+    <input class="chat-input" id="scanFolderInput" style="width:100%;" />
+    <label class="field-label">单次最大扫描数量</label>
+    <input class="chat-input" id="scanMaxInput" type="number" value="60" min="1" max="300" style="width:120px;" />
+    <div id="scanStatusMsg" style="font-size:12px;color:var(--muted);margin-top:10px;min-height:18px;"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+      <button class="btn" id="scanCancelBtn">关闭</button>
+      <button class="btn btn-primary" id="scanConfirmBtn">开始离线打标</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const SWATCH_COLORS = {
+    '黑发': '#1e293b', '黑瞳': '#1e293b',
+    '白发': '#f8fafc', '银发': '#cbd5e1', '灰发': '#94a3b8', '灰瞳': '#94a3b8',
+    '金发': '#eab308', '金黄瞳': '#ca8a04',
+    '棕发': '#854d0e', '棕瞳': '#713f12',
+    '红发': '#ef4444', '红瞳': '#e11d48',
+    '粉发': '#f472b6', '粉瞳': '#ec4899',
+    '蓝发': '#3b82f6', '蓝瞳': '#2563eb',
+    '紫发': '#a855f7', '紫瞳': '#7c3aed',
+    '绿发': '#22c55e', '绿瞳': '#10b981',
+    '橙发': '#f97316', '橙瞳': '#ea580c',
+  };
+
+  const state = {
+    activeView: 'v1',
+    file: null,
+    demoName: null,
+    imgUrl: '',
+    imgLabel: '',
+    lang: 'zh',
+    history: [],
+    demos: [],
+    galleryItems: [],
+    defaultFolder: '',
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  function showToast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function escapeHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function swatchDot(label) {
+    const hex = SWATCH_COLORS[label];
+    return hex ? `<span class="swatch" style="background:${hex};"></span>` : '';
+  }
+
+  function syncImageViews() {
+    for (const prefix of ['v1', 'v2', 'v4']) {
+      const img = $(prefix + 'Preview');
+      const lbl = $(prefix + 'ImgName');
+      if (img && state.imgUrl) img.src = state.imgUrl;
+      if (lbl) {
+        lbl.textContent = state.imgLabel || '未选择图片';
+        lbl.title = state.imgLabel || '';
+      }
+    }
+    document.querySelectorAll('.demo-item').forEach(el => {
+      el.classList.toggle('selected', !state.file && el.dataset.fname === state.demoName);
+    });
+  }
+
+  function setDemoImage(fname) {
+    const found = state.demos.find(d => d.filename === fname) || state.demos[0];
+    if (!found) return;
+    state.file = null;
+    state.demoName = found.filename;
+    state.imgUrl = found.url;
+    state.imgLabel = found.filename;
+    state.history = [];
+    syncImageViews();
+    closeAllPopovers();
+  }
+
+  function setUploadedFile(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    state.file = file;
+    state.demoName = null;
+    state.imgUrl = URL.createObjectURL(file);
+    state.imgLabel = file.name || 'clipboard.png';
+    state.history = [];
+    syncImageViews();
+    closeAllPopovers();
+    showToast(`已载入：${state.imgLabel}`);
+  }
+
+  function closeAllPopovers() {
+    document.querySelectorAll('.demo-popover').forEach(p => p.classList.remove('open'));
+  }
+
+  function appendImageToForm(fd) {
+    if (state.file) fd.append('image', state.file);
+    else if (state.demoName) fd.append('demo_name', state.demoName);
+  }
+
+  function setBtnLoading(btn, loading, label) {
+    btn.disabled = loading;
+    btn.innerHTML = loading ? `<span class="spinner"></span> ${label}` : label;
+  }
+
+  // 顶栏导航 & 纯净截图
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.view;
+      state.activeView = target;
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + target));
+      closeAllPopovers();
+      if (target === 'v3' && state.galleryItems.length === 0) loadGallery('');
+    });
+  });
+
+  const camIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+  function setCleanShot(on) {
+    document.body.classList.toggle('clean-shot', on);
+    $('btnCleanShot').classList.toggle('btn-active', on);
+    $('btnCleanShot').innerHTML = on ? `${camIcon} 退出纯净` : `${camIcon} 纯净截图`;
+    closeAllPopovers();
+  }
+  $('btnCleanShot').addEventListener('click', () => setCleanShot(!document.body.classList.contains('clean-shot')));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeAllPopovers();
+      $('scanModal').classList.remove('open');
+      if (document.body.classList.contains('clean-shot')) setCleanShot(false);
+    }
+  });
+
+  // 全局粘贴 + 拖拽/点击上传
+  document.addEventListener('paste', (e) => {
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (const it of items) {
+      if (it.type && it.type.startsWith('image/')) {
+        const f = it.getAsFile();
+        if (f) { setUploadedFile(f); e.preventDefault(); break; }
+      }
+    }
+  });
+
+  const fileInput = $('hiddenFileInput');
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files && fileInput.files[0]) setUploadedFile(fileInput.files[0]);
+    fileInput.value = '';
+  });
+
+  for (const prefix of ['v1', 'v2', 'v4']) {
+    const stage = $(prefix + 'Stage');
+    const upBtn = $(prefix + 'UploadBtn');
+    const demoBtn = $(prefix + 'DemoBtn');
+    const pop = $(prefix + 'DemoPopover');
+
+    upBtn.addEventListener('click', () => fileInput.click());
+    stage.addEventListener('click', () => {
+      if (!document.body.classList.contains('clean-shot')) fileInput.click();
+    });
+    stage.addEventListener('dragover', (e) => { e.preventDefault(); stage.classList.add('dragover'); });
+    stage.addEventListener('dragleave', () => stage.classList.remove('dragover'));
+    stage.addEventListener('drop', (e) => {
+      e.preventDefault();
+      stage.classList.remove('dragover');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) setUploadedFile(e.dataTransfer.files[0]);
+    });
+    demoBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const wasOpen = pop.classList.contains('open');
+      closeAllPopovers();
+      if (!wasOpen) pop.classList.add('open');
+    });
+  }
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.demo-popover') && !e.target.closest('[id$="DemoBtn"]')) closeAllPopovers();
+  });
+
+  // ==========================================================
+  // View 1: 鉴赏与透视
+  // ==========================================================
+  $('v1LangSeg').querySelectorAll('button').forEach(b => {
+    b.addEventListener('click', () => {
+      state.lang = b.dataset.lang;
+      $('v1LangSeg').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+    });
+  });
+
+  function renderV1SideMeta(m, attrs) {
+    const ratioPct = Math.max(8, Math.min(100, (m.num_visual_tokens / 196.0) * 100));
+    $('v1SideKpi').innerHTML = `
+      <div class="ledger-cell">
+        <div class="ledger-label"><span>视觉 Tokens</span><span class="ledger-badge">-${m.compression_pct.toFixed(0)}%</span></div>
+        <div class="ledger-num good">${m.num_visual_tokens}<small>/ 196</small></div>
+        <div class="ledger-bar"><i style="width:${ratioPct.toFixed(0)}%;"></i></div>
+      </div>
+      <div class="ledger-cell">
+        <div class="ledger-label"><span>视觉 KV-Cache</span><span class="ledger-badge">4× 节省</span></div>
+        <div class="ledger-num good">${m.visual_kv_mb.toFixed(2)}<small>MB</small></div>
+        <div class="ledger-bar"><i style="width:${ratioPct.toFixed(0)}%;"></i></div>
+      </div>
+      <div class="ledger-cell">
+        <div class="ledger-label"><span>首字延迟 TTFT</span></div>
+        <div class="ledger-num">${m.ttft_ms.toFixed(1)}<small>ms</small></div>
+        <div class="ledger-foot">Prefill ${m.llm_prefill_ms.toFixed(1)} ms</div>
+      </div>
+      <div class="ledger-cell">
+        <div class="ledger-label"><span>解码吞吐</span></div>
+        <div class="ledger-num">${m.tokens_per_sec.toFixed(1)}<small>tok/s</small></div>
+        <div class="ledger-foot">VRAM ${m.peak_vram_mb.toFixed(0)} MB</div>
+      </div>
+    `;
+
+    const dimLabels = [
+      ['hair_color', '发色'],
+      ['eye_color', '瞳色'],
+      ['expression', '神态'],
+      ['outfit', '服饰'],
+    ];
+    const items = [];
+    if (attrs) {
+      for (const [k, label] of dimLabels) {
+        const vals = attrs[k] || [];
+        for (const v of vals) {
+          items.push(`<span class="mini-attr">${swatchDot(v)}<b>${label}</b>${escapeHtml(v)}</span>`);
+        }
+      }
+    }
+    $('v1SideAttrs').innerHTML = items.length > 0
+      ? items.join('')
+      : '<span class="mini-attr"><b>属性</b>未显式提及关键维度</span>';
+  }
+
+  function renderChatFeed() {
+    const feed = $('v1ChatFeed');
+    if (state.history.length === 0) {
+      feed.innerHTML = `
+        <div class="chat-empty">
+          <strong>点击左下角「分析插画」或在下方输入任意画面问题</strong>
+          <span>系统将同步输出双语视觉理解、角色属性解析，并在下方呈现 4 联跨模态注意力与多层门控图版。</span>
+        </div>`;
+      return;
+    }
+    feed.innerHTML = state.history.map(([q, a]) => `
+      <div class="qa-turn">
+        <div class="qa-q">${escapeHtml(q)}</div>
+        <div class="qa-a">${escapeHtml(a)}</div>
+      </div>
+    `).join('');
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  function setXrayBox(id, src, alt) {
+    const box = $(id);
+    box.classList.add('has-img');
+    box.innerHTML = `<img src="${src}" alt="${alt}" />`;
+  }
+
+  function renderXray(xray) {
+    if (!xray) return;
+    setXrayBox('xrayBoxGlobal', xray.global, '全局注意力');
+    setXrayBox('xrayBoxL4', xray.l4, '浅层 L4 门控');
+    setXrayBox('xrayBoxL12', xray.l12, '深层 L12 门控');
+
+    const pills = $('v1WordPills');
+    pills.innerHTML = '';
+    if (xray.words && xray.words.length > 0) {
+      const selectWord = (item, btnEl) => {
+        pills.querySelectorAll('.word-pill').forEach(b => b.classList.toggle('active', b === btnEl));
+        setXrayBox('xrayBoxWord', item.image, '词级聚焦');
+        $('xrayWordCap').innerHTML = `词级聚焦 · <em>「${escapeHtml(item.word)}」</em>`;
+      };
+      xray.words.forEach((item, i) => {
+        const b = document.createElement('button');
+        b.className = 'word-pill';
+        b.textContent = item.word;
+        b.addEventListener('click', () => selectWord(item, b));
+        pills.appendChild(b);
+        if (i === 0) selectWord(item, b);
+      });
+    } else {
+      setXrayBox('xrayBoxWord', xray.global, '词级聚焦');
+      $('xrayWordCap').textContent = '词级局部聚焦';
+    }
+  }
+
+  async function runV1Chat(promptText, resetHistory = false) {
+    if (!promptText || !promptText.trim()) return;
+    if (resetHistory) state.history = [];
+    const btnA = $('v1AnalyzeBtn');
+    const btnS = $('v1SendBtn');
+    setBtnLoading(btnA, true, '推理中');
+    btnS.disabled = true;
+
+    try {
+      const fd = new FormData();
+      appendImageToForm(fd);
+      fd.append('prompt', promptText.trim());
+      fd.append('lang', state.lang);
+      fd.append('enable_xray', 'true');
+      fd.append('history_json', JSON.stringify(state.history));
+
+      const resp = await fetch('/api/chat', { method: 'POST', body: fd });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.detail || '推理请求失败');
+
+      state.history.push([promptText.trim(), data.text]);
+      renderV1SideMeta(data.metrics, data.attributes);
+      renderChatFeed();
+      renderXray(data.xray);
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      setBtnLoading(btnA, false, '分析插画');
+      btnS.disabled = false;
+    }
+  }
+
+  $('v1AnalyzeBtn').addEventListener('click', () => {
+    const p = state.lang === 'en'
+      ? 'Describe this anime illustration in detail, covering character appearance, outfit, expression, and background.'
+      : '请用流畅细腻的中文详细描述这张动漫插画的人物外观、服饰、神态与画面氛围。';
+    runV1Chat(p, true);
+  });
+  $('v1QuickAttr').addEventListener('click', () => {
+    runV1Chat('请提取这张动漫插画的人物主体、发色发型、瞳色、表情、核心服饰与场景特征。', false);
+  });
+  $('v1SendBtn').addEventListener('click', () => {
+    const v = $('v1PromptInput').value.trim();
+    if (!v) return;
+    $('v1PromptInput').value = '';
+    runV1Chat(v, false);
+  });
+  $('v1PromptInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('v1SendBtn').click(); }
+  });
+  $('v1ClearBtn').addEventListener('click', () => {
+    state.history = [];
+    renderChatFeed();
+  });
+
+  // ==========================================================
+  // View 2: Prompt 与属性
+  // ==========================================================
+  function renderAttrChips(elId, arr) {
+    const el = $(elId);
+    if (!arr || arr.length === 0) {
+      el.innerHTML = '<span class="attr-chip muted">未显式提及</span>';
+      return;
+    }
+    el.innerHTML = arr.map(v => `<span class="attr-chip">${swatchDot(v)}${escapeHtml(v)}</span>`).join('');
+  }
+
+  $('v2RunBtn').addEventListener('click', async () => {
+    const btn = $('v2RunBtn');
+    setBtnLoading(btn, true, '反推中');
+    try {
+      const fd = new FormData();
+      appendImageToForm(fd);
+      const resp = await fetch('/api/reverse_prompt', { method: 'POST', body: fd });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.detail || '反推失败');
+
+      $('v2Timing').innerHTML = `
+        <span class="metric-item"><span class="metric-k">Tag 反推耗时</span><span class="metric-v">${data.timing.tag_sec.toFixed(2)} s</span></span>
+        <span class="metric-item"><span class="metric-k">中文描述耗时</span><span class="metric-v">${data.timing.zh_sec.toFixed(2)} s</span></span>
+        <span class="metric-item"><span class="metric-k">解码速度</span><span class="metric-v">${data.timing.tps.toFixed(1)} tok/s</span></span>
+        <span class="metric-item"><span class="metric-k">推理峰值显存</span><span class="metric-v good">${data.timing.peak_vram_mb.toFixed(0)} MB</span></span>
+      `;
+      renderAttrChips('attrHair', data.attributes.hair_color);
+      renderAttrChips('attrEye', data.attributes.eye_color);
+      renderAttrChips('attrExpr', data.attributes.expression);
+      renderAttrChips('attrOutfit', data.attributes.outfit);
+
+      $('v2EnBox').textContent = data.tags_en;
+      $('v2EnBox').classList.remove('empty');
+      $('v2ZhBox').textContent = data.caption_zh;
+      $('v2ZhBox').classList.remove('empty');
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      setBtnLoading(btn, false, '反推 Prompt 与属性');
+    }
+  });
+
+  $('copyEnBtn').addEventListener('click', () => {
+    navigator.clipboard.writeText($('v2EnBox').textContent || '');
+    showToast('已复制英文 Prompt');
+  });
+  $('copyZhBtn').addEventListener('click', () => {
+    navigator.clipboard.writeText($('v2ZhBox').textContent || '');
+    showToast('已复制中文描述');
+  });
+
+  // ==========================================================
+  // View 3: 图库检索
+  // ==========================================================
+  function selectGalleryItem(item, cardEl) {
+    document.querySelectorAll('.gal-card').forEach(c => c.classList.toggle('selected', c === cardEl));
+    $('v3InspImg').innerHTML = `<img src="${item.url}" alt="${escapeHtml(item.filename)}" />`;
+    $('v3InspName').textContent = item.filename;
+    $('v3ScoreTotal').textContent = item.score.toFixed(2);
+    $('v3ScoreLex').textContent = item.lex_score.toFixed(2);
+    $('v3ScoreSem').textContent = item.sem_score.toFixed(2);
+    $('v3BarTotal').style.width = `${Math.max(4, Math.min(100, item.score * 100)).toFixed(0)}%`;
+    $('v3BarLex').style.width = `${Math.max(4, Math.min(100, item.lex_score * 100)).toFixed(0)}%`;
+    $('v3BarSem').style.width = `${Math.max(4, Math.min(100, item.sem_score * 100)).toFixed(0)}%`;
+    $('v3InspCap').textContent = item.caption_zh || '--';
+    $('v3InspTags').textContent = item.tags_en || '--';
+  }
+
+  async function loadGallery(query) {
+    try {
+      const resp = await fetch(`/api/gallery?q=${encodeURIComponent(query)}&top_k=12`);
+      const data = await resp.json();
+      state.galleryItems = data.items || [];
+      state.defaultFolder = data.default_folder || '';
+      $('v3CountLabel').textContent = `本地索引库 ${data.total} 张`;
+      if (!$('scanFolderInput').value) $('scanFolderInput').value = state.defaultFolder;
+
+      const grid = $('v3Grid');
+      grid.innerHTML = '';
+      if (state.galleryItems.length === 0) {
+        grid.innerHTML = '<div style="grid-column:1/-1;color:var(--muted);padding:32px;text-align:center;">暂无匹配插画，可尝试其他关键词或导入本地目录。</div>';
+        return;
+      }
+      state.galleryItems.forEach((item, i) => {
+        const card = document.createElement('div');
+        card.className = 'gal-card';
+        card.innerHTML = `
+          <div class="gal-thumb-wrap"><img class="gal-thumb" src="${item.url}" alt="${escapeHtml(item.filename)}" loading="lazy" /></div>
+          <div class="gal-meta">
+            <span class="gal-fname">${escapeHtml(item.filename)}</span>
+            <span class="gal-score">${query ? item.score.toFixed(2) : String(i + 1).padStart(2, '0')}</span>
+          </div>`;
+        card.addEventListener('click', () => selectGalleryItem(item, card));
+        grid.appendChild(card);
+        if (i === 0) selectGalleryItem(item, card);
+      });
+    } catch (err) {
+      showToast('图库加载失败');
+    }
+  }
+
+  $('v3SearchBtn').addEventListener('click', () => loadGallery($('v3SearchInput').value.trim()));
+  $('v3SearchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('v3SearchBtn').click(); });
+  document.querySelectorAll('.v3-hot').forEach(b => {
+    b.addEventListener('click', () => {
+      $('v3SearchInput').value = b.dataset.q;
+      loadGallery(b.dataset.q);
+    });
+  });
+
+  $('v3OpenScanBtn').addEventListener('click', () => {
+    $('scanStatusMsg').textContent = '';
+    $('scanModal').classList.add('open');
+  });
+  $('scanCancelBtn').addEventListener('click', () => $('scanModal').classList.remove('open'));
+  $('scanConfirmBtn').addEventListener('click', async () => {
+    const btn = $('scanConfirmBtn');
+    setBtnLoading(btn, true, '扫描打标中');
+    $('scanStatusMsg').textContent = '正在调用本地 Anime-MiniVLM 生成描述与视觉向量，请稍候...';
+    try {
+      const fd = new FormData();
+      fd.append('folder', $('scanFolderInput').value.trim());
+      fd.append('max_images', $('scanMaxInput').value || '60');
+      const resp = await fetch('/api/gallery/scan', { method: 'POST', body: fd });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.detail || '扫描失败');
+      const s = data.stats;
+      $('scanStatusMsg').textContent = `完成：扫描 ${s.scanned} 张，新增 ${s.newly_indexed} 张（${s.elapsed_sec}s），索引库共 ${s.total_in_db} 张。`;
+      await loadGallery('');
+    } catch (err) {
+      $('scanStatusMsg').textContent = `错误：${err.message}`;
+    } finally {
+      setBtnLoading(btn, false, '开始离线打标');
+    }
+  });
+
+  // ==========================================================
+  // View 4: 桥接器对比
+  // ==========================================================
+  $('v4RunBtn').addEventListener('click', async () => {
+    const btn = $('v4RunBtn');
+    setBtnLoading(btn, true, '对比推理中');
+    try {
+      const fd = new FormData();
+      appendImageToForm(fd);
+      fd.append('prompt', $('v4Prompt').value.trim());
+      const resp = await fetch('/api/pk', { method: 'POST', body: fd });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.detail || '对比推理失败');
+
+      const bm = data.baseline.metrics;
+      const om = data.ours.metrics;
+      $('pkSumTokens').textContent = `${bm.num_visual_tokens} → ${om.num_visual_tokens} (-${om.compression_pct.toFixed(0)}%)`;
+      $('pkSumKv').textContent = `${bm.visual_kv_mb.toFixed(2)} → ${om.visual_kv_mb.toFixed(2)} MB`;
+      const ratio = bm.llm_prefill_ms / Math.max(0.1, om.llm_prefill_ms);
+      $('pkSumPrefill').textContent = `${bm.llm_prefill_ms.toFixed(1)} vs ${om.llm_prefill_ms.toFixed(1)} ms` + (ratio >= 1.05 ? ` (${ratio.toFixed(2)}×)` : '');
+
+      $('pkBaseMetrics').innerHTML = `<span>视觉 KV: <b>${bm.visual_kv_mb.toFixed(2)} MB</b></span><span>TTFT: <b>${bm.ttft_ms.toFixed(1)} ms</b></span><span>速度: <b>${bm.tokens_per_sec.toFixed(1)} tok/s</b></span>`;
+      $('pkOursMetrics').innerHTML = `<span>视觉 KV: <b>${om.visual_kv_mb.toFixed(2)} MB</b></span><span>TTFT: <b>${om.ttft_ms.toFixed(1)} ms</b></span><span>速度: <b>${om.tokens_per_sec.toFixed(1)} tok/s</b></span>`;
+
+      $('pkBaseBody').textContent = data.baseline.text;
+      $('pkBaseBody').classList.remove('empty');
+      $('pkOursBody').textContent = data.ours.text;
+      $('pkOursBody').classList.remove('empty');
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      setBtnLoading(btn, false, '启动对比');
+    }
+  });
+
+  async function init() {
+    const resp = await fetch('/api/demos');
+    const data = await resp.json();
+    state.demos = data.demos || [];
+    for (const prefix of ['v1', 'v2', 'v4']) {
+      const grid = $(prefix + 'DemoGrid');
+      grid.innerHTML = '';
+      state.demos.forEach(d => {
+        const b = document.createElement('button');
+        b.className = 'demo-item';
+        b.dataset.fname = d.filename;
+        b.innerHTML = `<img src="${d.url}" alt="${escapeHtml(d.label)}" /><span>${escapeHtml(d.label)}</span>`;
+        b.addEventListener('click', () => setDemoImage(d.filename));
+        grid.appendChild(b);
+      });
+    }
+    if (state.demos.length > 0) setDemoImage(state.demos[0].filename);
+  }
+  init();
+})();
+</script>
+</body>
+</html>

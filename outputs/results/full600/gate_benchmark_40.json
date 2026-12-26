@@ -1,0 +1,287 @@
+{
+  "n_gate": 40,
+  "models": {
+    "exp1_mlgc_49": {
+      "pil_bs1_sec": 312.35,
+      "pil_bs1_est_600_min": 78.09,
+      "pil_bs1_metrics": {
+        "zh_bleu4": 9.58,
+        "zh_rouge_l": 35.33,
+        "zh_meteor": 40.22,
+        "en_bleu4": 20.56,
+        "en_rouge_l": 44.14,
+        "tag_precision": 23.41,
+        "tag_recall": 23.32,
+        "tag_f1": 23.36,
+        "hair_color_f1": 38.71,
+        "eye_color_f1": 33.33,
+        "expression_f1": 8.0,
+        "outfit_f1": 55.1,
+        "attr_macro_f1": 33.79
+      },
+      "batched": [
+        {
+          "batch_size": 8,
+          "stats": {
+            "batch_size": 8,
+            "num_images": 40,
+            "elapsed_sec": 52.64,
+            "sec_per_image": 1.316,
+            "est_600_min": 13.16,
+            "total_gen_tokens": 9992,
+            "agg_tokens_per_sec": 189.8,
+            "peak_vram_mb": 3919.9
+          },
+          "speedup_vs_pil_bs1": 5.93,
+          "exact_match_pct": {
+            "zh": 20.0,
+            "en": 25.0,
+            "tag": 27.5
+          },
+          "metrics": {
+            "zh_bleu4": 10.01,
+            "zh_rouge_l": 35.94,
+            "zh_meteor": 40.54,
+            "en_bleu4": 20.31,
+            "en_rouge_l": 43.73,
+            "tag_precision": 22.98,
+            "tag_recall": 22.85,
+            "tag_f1": 22.91,
+            "hair_color_f1": 41.67,
+            "eye_color_f1": 33.33,
+            "expression_f1": 4.0,
+            "outfit_f1": 63.16,
+            "attr_macro_f1": 35.54
+          },
+          "delta_vs_pil_bs1": {
+            "zh_rouge_l": 0.61,
+            "en_rouge_l": -0.41,
+            "attr_macro_f1": 1.75,
+            "tag_f1": -0.45
+          }
+        },
+        {
+          "batch_size": 16,
+          "stats": {
+            "batch_size": 16,
+            "num_images": 40,
+            "elapsed_sec": 32.97,
+            "sec_per_image": 0.824,
+            "est_600_min": 8.24,
+            "total_gen_tokens": 9952,
+            "agg_tokens_per_sec": 301.8,
+            "peak_vram_mb": 4473.0
+          },
+          "speedup_vs_pil_bs1": 9.47,
+          "exact_match_pct": {
+            "zh": 12.5,
+            "en": 15.0,
+            "tag": 37.5
+          },
+          "metrics": {
+            "zh_bleu4": 10.3,
+            "zh_rouge_l": 36.03,
+            "zh_meteor": 40.31,
+            "en_bleu4": 19.54,
+            "en_rouge_l": 42.98,
+            "tag_precision": 22.4,
+            "tag_recall": 22.28,
+            "tag_f1": 22.33,
+            "hair_color_f1": 41.67,
+            "eye_color_f1": 33.33,
+            "expression_f1": 11.32,
+            "outfit_f1": 62.37,
+            "attr_macro_f1": 37.17
+          },
+          "delta_vs_pil_bs1": {
+            "zh_rouge_l": 0.7,
+            "en_rouge_l": -1.16,
+            "attr_macro_f1": 3.38,
+            "tag_f1": -1.03
+          }
+        },
+        {
+          "batch_size": 24,
+          "stats": {
+            "batch_size": 24,
+            "num_images": 40,
+            "elapsed_sec": 24.81,
+            "sec_per_image": 0.62,
+            "est_600_min": 6.2,
+            "total_gen_tokens": 9961,
+            "agg_tokens_per_sec": 401.5,
+            "peak_vram_mb": 5054.6
+          },
+          "speedup_vs_pil_bs1": 12.59,
+          "exact_match_pct": {
+            "zh": 12.5,
+            "en": 17.5,
+            "tag": 22.5
+          },
+          "metrics": {
+            "zh_bleu4": 10.68,
+            "zh_rouge_l": 36.46,
+            "zh_meteor": 40.86,
+            "en_bleu4": 20.31,
+            "en_rouge_l": 43.87,
+            "tag_precision": 21.68,
+            "tag_recall": 21.6,
+            "tag_f1": 21.63,
+            "hair_color_f1": 39.58,
+            "eye_color_f1": 33.96,
+            "expression_f1": 7.69,
+            "outfit_f1": 62.37,
+            "attr_macro_f1": 35.9
+          },
+          "delta_vs_pil_bs1": {
+            "zh_rouge_l": 1.13,
+            "en_rouge_l": -0.27,
+            "attr_macro_f1": 2.11,
+            "tag_f1": -1.73
+          }
+        }
+      ]
+    },
+    "exp1_mlp_196": {
+      "pil_bs1_sec": 321.23,
+      "pil_bs1_est_600_min": 80.31,
+      "pil_bs1_metrics": {
+        "zh_bleu4": 10.08,
+        "zh_rouge_l": 36.24,
+        "zh_meteor": 42.16,
+        "en_bleu4": 20.33,
+        "en_rouge_l": 44.53,
+        "tag_precision": 26.09,
+        "tag_recall": 26.08,
+        "tag_f1": 26.08,
+        "hair_color_f1": 39.13,
+        "eye_color_f1": 35.71,
+        "expression_f1": 7.84,
+        "outfit_f1": 60.22,
+        "attr_macro_f1": 35.73
+      },
+      "batched": [
+        {
+          "batch_size": 4,
+          "stats": {
+            "batch_size": 4,
+            "num_images": 40,
+            "elapsed_sec": 97.08,
+            "sec_per_image": 2.427,
+            "est_600_min": 24.27,
+            "total_gen_tokens": 9919,
+            "agg_tokens_per_sec": 102.2,
+            "peak_vram_mb": 3850.2
+          },
+          "speedup_vs_pil_bs1": 3.31,
+          "exact_match_pct": {
+            "zh": 15.0,
+            "en": 17.5,
+            "tag": 40.0
+          },
+          "metrics": {
+            "zh_bleu4": 9.64,
+            "zh_rouge_l": 35.73,
+            "zh_meteor": 42.13,
+            "en_bleu4": 19.24,
+            "en_rouge_l": 42.97,
+            "tag_precision": 26.02,
+            "tag_recall": 25.97,
+            "tag_f1": 25.99,
+            "hair_color_f1": 36.17,
+            "eye_color_f1": 31.58,
+            "expression_f1": 7.41,
+            "outfit_f1": 64.58,
+            "attr_macro_f1": 34.93
+          },
+          "delta_vs_pil_bs1": {
+            "zh_rouge_l": -0.51,
+            "en_rouge_l": -1.56,
+            "attr_macro_f1": -0.8,
+            "tag_f1": -0.09
+          }
+        },
+        {
+          "batch_size": 8,
+          "stats": {
+            "batch_size": 8,
+            "num_images": 40,
+            "elapsed_sec": 54.45,
+            "sec_per_image": 1.361,
+            "est_600_min": 13.61,
+            "total_gen_tokens": 9913,
+            "agg_tokens_per_sec": 182.1,
+            "peak_vram_mb": 4381.7
+          },
+          "speedup_vs_pil_bs1": 5.9,
+          "exact_match_pct": {
+            "zh": 10.0,
+            "en": 27.5,
+            "tag": 35.0
+          },
+          "metrics": {
+            "zh_bleu4": 8.75,
+            "zh_rouge_l": 35.15,
+            "zh_meteor": 41.51,
+            "en_bleu4": 21.33,
+            "en_rouge_l": 44.99,
+            "tag_precision": 25.74,
+            "tag_recall": 25.74,
+            "tag_f1": 25.73,
+            "hair_color_f1": 42.11,
+            "eye_color_f1": 32.14,
+            "expression_f1": 4.0,
+            "outfit_f1": 58.95,
+            "attr_macro_f1": 34.3
+          },
+          "delta_vs_pil_bs1": {
+            "zh_rouge_l": -1.09,
+            "en_rouge_l": 0.46,
+            "attr_macro_f1": -1.43,
+            "tag_f1": -0.35
+          }
+        },
+        {
+          "batch_size": 12,
+          "stats": {
+            "batch_size": 12,
+            "num_images": 40,
+            "elapsed_sec": 48.16,
+            "sec_per_image": 1.204,
+            "est_600_min": 12.04,
+            "total_gen_tokens": 9924,
+            "agg_tokens_per_sec": 206.1,
+            "peak_vram_mb": 4907.9
+          },
+          "speedup_vs_pil_bs1": 6.67,
+          "exact_match_pct": {
+            "zh": 10.0,
+            "en": 17.5,
+            "tag": 40.0
+          },
+          "metrics": {
+            "zh_bleu4": 8.73,
+            "zh_rouge_l": 34.93,
+            "zh_meteor": 41.49,
+            "en_bleu4": 19.36,
+            "en_rouge_l": 43.12,
+            "tag_precision": 25.74,
+            "tag_recall": 25.74,
+            "tag_f1": 25.73,
+            "hair_color_f1": 40.43,
+            "eye_color_f1": 32.14,
+            "expression_f1": 4.0,
+            "outfit_f1": 58.95,
+            "attr_macro_f1": 33.88
+          },
+          "delta_vs_pil_bs1": {
+            "zh_rouge_l": -1.31,
+            "en_rouge_l": -1.41,
+            "attr_macro_f1": -1.85,
+            "tag_f1": -0.35
+          }
+        }
+      ]
+    }
+  }
+}

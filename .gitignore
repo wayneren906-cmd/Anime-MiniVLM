@@ -1,0 +1,42 @@
+# Python & virtual environments
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Local caches, datasets & model weights
+.hf_cache/
+data/
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.ckpt
+*.onnx
+outputs/checkpoints/
+outputs/archive_v1/
+outputs/gallery_index/
+
+# Course report templates, personal/private documents & local build scripts
+build_course_report.py
+参考资料/
+outputs/_template_base.docx
+outputs/*.docx
+outputs/*.pdf
+outputs/课程大作业*.md
+~$*
+
+# Large intermediate outputs & legacy 100-image results containing local paths
+outputs/figures/fig5_xray_attention.png
+outputs/results/all_experiments_summary.json
+outputs/results/all_experiments_summary.md
+outputs/results/exp*_eval.json
+outputs/results/full600/*_eval600.json
+
+# Secrets & OS files
+.env
+.env.*
+.DS_Store
+Thumbs.db

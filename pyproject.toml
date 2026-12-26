@@ -1,0 +1,39 @@
+[project]
+name = "anime-minivlm"
+version = "0.2.0"
+description = "Lightweight 8GB edge Vision-Language Model for anime illustrations with Multi-Layer Visual Gating and 75% visual token compression (MLGC-V2)"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "MIT" }
+dependencies = [
+    "torch>=2.5.0",
+    "torchvision>=0.20.0",
+    "transformers>=5.0.0",
+    "peft>=0.15.0",
+    "datasets>=3.0.0",
+    "accelerate>=1.0.0",
+    "huggingface-hub>=0.28.0",
+    "safetensors>=0.5.0",
+    "sentencepiece>=0.2.0",
+    "einops>=0.8.0",
+    "numpy>=1.26.0",
+    "pillow>=10.0.0",
+    "fastapi>=0.115.0",
+    "uvicorn>=0.32.0",
+    "python-multipart>=0.0.12",
+    "matplotlib>=3.9.0",
+    "scikit-learn>=1.5.0",
+    "tqdm>=4.66.0",
+    "nltk>=3.9.0",
+    "rouge-score>=0.1.2",
+    "jieba>=0.42.1",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu130" }
+torchvision = { index = "pytorch-cu130" }

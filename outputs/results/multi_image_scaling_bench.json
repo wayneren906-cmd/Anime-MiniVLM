@@ -1,0 +1,21 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "text_prompt_tokens": 64,
+  "num_images": [1, 4, 8, 16, 24, 32],
+  "exp1_mlp_196": [
+    {"num_images": 1, "visual_tokens": 196, "total_tokens": 260, "proj_ms": 0.61, "total_prefill_ms": 52.8, "kv_cache_mb": 28.44, "peak_vram_mb": 3422.6, "delta_vram_mb": 110.2, "oom": false},
+    {"num_images": 4, "visual_tokens": 784, "total_tokens": 848, "proj_ms": 1.4, "total_prefill_ms": 128.61, "kv_cache_mb": 92.75, "peak_vram_mb": 3665.8, "delta_vram_mb": 353.4, "oom": false},
+    {"num_images": 8, "visual_tokens": 1568, "total_tokens": 1632, "proj_ms": 2.48, "total_prefill_ms": 249.65, "kv_cache_mb": 178.5, "peak_vram_mb": 3997.5, "delta_vram_mb": 685.1, "oom": false},
+    {"num_images": 16, "visual_tokens": 3136, "total_tokens": 3200, "proj_ms": 4.44, "total_prefill_ms": 545.11, "kv_cache_mb": 350.0, "peak_vram_mb": 4647.9, "delta_vram_mb": 1335.5, "oom": false},
+    {"num_images": 24, "visual_tokens": 4704, "total_tokens": 4768, "proj_ms": 6.75, "total_prefill_ms": 899.45, "kv_cache_mb": 521.5, "peak_vram_mb": 5296.6, "delta_vram_mb": 1984.2, "oom": false},
+    {"num_images": 32, "visual_tokens": 6272, "total_tokens": 6336, "proj_ms": 8.9, "total_prefill_ms": 1260.18, "kv_cache_mb": 693.0, "peak_vram_mb": 5946.0, "delta_vram_mb": 2633.6, "oom": false}
+  ],
+  "exp1_mlgc_49": [
+    {"num_images": 1, "visual_tokens": 49, "total_tokens": 113, "proj_ms": 1.49, "total_prefill_ms": 44.23, "kv_cache_mb": 12.36, "peak_vram_mb": 3405.1, "delta_vram_mb": 47.3, "oom": false},
+    {"num_images": 4, "visual_tokens": 196, "total_tokens": 260, "proj_ms": 2.38, "total_prefill_ms": 53.85, "kv_cache_mb": 28.44, "peak_vram_mb": 3469.5, "delta_vram_mb": 111.7, "oom": false},
+    {"num_images": 8, "visual_tokens": 392, "total_tokens": 456, "proj_ms": 3.35, "total_prefill_ms": 75.86, "kv_cache_mb": 49.88, "peak_vram_mb": 3552.5, "delta_vram_mb": 194.7, "oom": false},
+    {"num_images": 16, "visual_tokens": 784, "total_tokens": 848, "proj_ms": 6.42, "total_prefill_ms": 133.51, "kv_cache_mb": 92.75, "peak_vram_mb": 3721.5, "delta_vram_mb": 363.7, "oom": false},
+    {"num_images": 24, "visual_tokens": 1176, "total_tokens": 1240, "proj_ms": 9.74, "total_prefill_ms": 196.36, "kv_cache_mb": 135.62, "peak_vram_mb": 3891.4, "delta_vram_mb": 533.6, "oom": false},
+    {"num_images": 32, "visual_tokens": 1568, "total_tokens": 1632, "proj_ms": 13.52, "total_prefill_ms": 259.82, "kv_cache_mb": 178.5, "peak_vram_mb": 4059.1, "delta_vram_mb": 701.3, "oom": false}
+  ]
+}
