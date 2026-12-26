@@ -91,13 +91,23 @@ uv sync
 
 > 默认模型缓存与数据路径由 [`config.py`](config.py) 管理，可通过环境变量 `ANIME_MINIVLM_ROOT` 指定数据与缓存根目录（若在大陆网络环境默认启用 `HF_ENDPOINT=https://hf-mirror.com`，可自行覆盖）。
 
-### 2. 数据构建与特征预提取
+### 2. 下载预训练核心权重（推荐，免 15 小时重训）
+
+已将 3 组核心推理权重（`exp1_mlgc_49`、`exp3_mlgc_49_no_sem_attn`、`exp1_mlp_196`，共 305 MB）托管在 [Releases v1.0.0](https://github.com/wayneren906-cmd/Anime-MiniVLM/releases/tag/v1.0.0)：
+
+```bash
+gh release download v1.0.0 -R wayneren906-cmd/Anime-MiniVLM -p anime-minivlm-core-checkpoints-v1.0.0.zip
+unzip anime-minivlm-core-checkpoints-v1.0.0.zip -d .
+uv run python app.py
+```
+
+### 3. 从零复现：数据构建与特征预提取
 
 ```bash
 uv run python data_pipeline.py
 ```
 
-### 3. 两阶段训练与组件消融
+### 4. 两阶段训练与组件消融
 
 ```bash
 # 训练完整版 MLGC-V2（Stage-1 仅训桥接器 + Stage-2 联合 LoRA 微调）
@@ -109,7 +119,7 @@ uv run python train.py --projector mlgc --mlgc-no-sem-attn --exp-name exp3_mlgc_
 # 其余基线：--projector linear / mlp / perceiver / pixelshuffle
 ```
 
-### 4. 全量 600 图评测、统计检验与多帧基准
+### 5. 全量 600 图评测、统计检验与多帧基准
 
 ```bash
 # 运行 600 张测试集批量统一评测
@@ -125,7 +135,7 @@ uv run python bench_multi_image.py
 uv run python generate_pro_figures.py
 ```
 
-### 5. 启动本地离线工作台
+### 6. 启动本地离线工作台
 
 ```bash
 uv run python app.py
